@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<title>MÖRO — Small-batch gelato</title>
+<meta name="description" content="MÖRO is a small-batch gelato house. Sicilian pistachio, Madagascar vanilla, Amarena cherry. Churned in small batches and scooped the moment you order." />
+
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     TOKENS  —  one accent (cherry), one radius family, two themes
+     ============================================================ */
+  :root{
+    --bg:        #FBF4EA;   /* warm vanilla */
+    --bg-2:      #F4EADB;   /* deeper cream */
+    --bg-3:      #EFE2CF;
+    --ink:       #2A1E1A;   /* warm near-black */
+    --ink-soft:  #5A4A41;
+    --muted:     #8A786C;
+    --accent:    #D8456B;   /* cherry — locked, whole page */
+    --accent-dk: #B7355A;
+    --line:      rgba(42,30,26,.12);
+    --line-soft: rgba(42,30,26,.07);
+    --card:      #FFFCF6;
+    --halo:      rgba(216,69,107,.16);
+
+    --r-pill: 999px;
+    --r-lg:   26px;
+    --r-md:   18px;
+
+    --ease: cubic-bezier(.16,1,.3,1);
+    --maxw: 1320px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:        #15100E;
+      --bg-2:      #1C1512;
+      --bg-3:      #241B16;
+      --ink:       #F6ECE1;
+      --ink-soft:  #CBB9AC;
+      --muted:     #998678;
+      --accent:    #EE6188;
+      --accent-dk: #D8456B;
+      --line:      rgba(246,236,225,.13);
+      --line-soft: rgba(246,236,225,.07);
+      --card:      #221A15;
+      --halo:      rgba(238,97,136,.20);
+    }
+  }
+
+  /* ============================================================
+     BASE
+     ============================================================ */
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+
+  body{
+    font-family:"General Sans", ui-sans-serif, system-ui, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+
+  h1,h2,h3{ font-family:"Clash Display", ui-sans-serif, system-ui, sans-serif; font-weight:600; letter-spacing:-.02em; line-height:1; }
+  ::selection{ background:var(--accent); color:#fff; }
+
+  a{ color:inherit; text-decoration:none; }
+  img{ display:block; max-width:100%; }
+
+  .wrap{ width:100%; max-width:var(--maxw); margin-inline:auto; padding-inline:clamp(20px, 5vw, 64px); }
+  .eyebrow{
+    font-size:12px; font-weight:500; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--accent);
+  }
+  .lead{ color:var(--ink-soft); font-size:clamp(16px,1.3vw,18px); line-height:1.6; max-width:54ch; }
+
+  /* focus visibility (a11y) */
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--accent); outline-offset:3px; border-radius:6px;
+  }
+
+  /* ============================================================
+     BUTTONS  —  pill family, AA contrast
+     ============================================================ */
+  .btn{
+    display:inline-flex; align-items:center; gap:.6em;
+    font-family:"General Sans",sans-serif; font-weight:500; font-size:16px;
+    padding:.9em 1.5em; border-radius:var(--r-pill); border:1px solid transparent;
+    cursor:pointer; white-space:nowrap;
+    transition:transform .25s var(--ease), background .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease);
+  }
+  .btn:active{ transform:translateY(1px) scale(.985); }
+  .btn-primary{ background:var(--accent); color:#fff; }
+  .btn-primary:hover{ background:var(--accent-dk); transform:translateY(-2px); }
+  .btn-ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+  .btn-ghost:hover{ border-color:var(--ink); transform:translateY(-2px); }
+  .btn .arrow{ transition:transform .3s var(--ease); }
+  .btn:hover .arrow{ transform:translate(3px,-3px); }
+
+  /* ============================================================
+     LOADER
+     ============================================================ */
+  #loader{
+    position:fixed; inset:0; z-index:200; background:var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px;
+    transition:opacity .8s var(--ease), visibility .8s;
+  }
+  #loader.done{ opacity:0; visibility:hidden; }
+  .loader-mark{ font-family:"Clash Display",sans-serif; font-weight:600; font-size:clamp(40px,8vw,90px); letter-spacing:-.03em; }
+  .loader-mark .dot{ color:var(--accent); }
+  .loader-bar{ width:min(220px,60vw); height:2px; background:var(--line); overflow:hidden; border-radius:2px; }
+  .loader-bar i{ display:block; height:100%; width:0; background:var(--accent); transition:width .3s linear; }
+
+  /* ============================================================
+     NAV
+     ============================================================ */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:90; height:72px;
+    display:flex; align-items:center;
+    transition:background .4s var(--ease), backdrop-filter .4s, border-color .4s;
+    border-bottom:1px solid transparent;
+  }
+  nav.scrolled{
+    background:color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter:blur(16px) saturate(140%);
+    -webkit-backdrop-filter:blur(16px) saturate(140%);
+    border-bottom-color:var(--line);
+  }
+  nav .wrap{ display:flex; align-items:center; justify-content:space-between; }
+  .brand{ font-family:"Clash Display",sans-serif; font-weight:600; font-size:24px; letter-spacing:-.02em; }
+  .brand .dot{ color:var(--accent); }
+  .nav-links{ display:flex; align-items:center; gap:36px; }
+  .nav-links a.link{ font-size:15px; color:var(--ink-soft); transition:color .25s var(--ease); position:relative; }
+  .nav-links a.link::after{ content:""; position:absolute; left:0; bottom:-4px; height:1.5px; width:0; background:var(--accent); transition:width .3s var(--ease); }
+  .nav-links a.link:hover{ color:var(--ink); }
+  .nav-links a.link:hover::after{ width:100%; }
+  .nav-cta{ font-size:14px; padding:.65em 1.2em; }
+  @media (max-width:860px){ .nav-links a.link{ display:none; } }
+
+  /* ============================================================
+     STAGE  —  sticky 3D canvas shared by hero + flavors
+     ============================================================ */
+  .scene-wrap{ position:relative; display:grid; grid-template-columns:1.05fr 1fr; }
+  .scene-sticky{
+    position:sticky; top:0; align-self:start;
+    height:100dvh; width:100%;
+    grid-column:2; grid-row:1;
+  }
+  .scene-content{ grid-column:1; grid-row:1; }
+  #c{ display:block; width:100%; height:100%; }
+  .halo{
+    position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(closest-side at 52% 46%, var(--halo), transparent 72%);
+  }
+  .scene-hint{
+    position:absolute; left:50%; bottom:34px; transform:translateX(-50%);
+    font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);
+    display:flex; align-items:center; gap:8px;
+  }
+  .scene-hint b{ width:5px; height:5px; border-radius:50%; background:var(--accent); }
+
+  /* ---- panel = one full-height block of copy beside the canvas ---- */
+  .panel{ min-height:100dvh; display:flex; flex-direction:column; justify-content:center; padding-block:120px; }
+  .panel .wrap{ padding-right:clamp(20px,3vw,40px); }
+
+  /* HERO copy */
+  .hero-h1{ font-size:clamp(54px, 7.2vw, 118px); line-height:.92; margin:.22em 0 .5em; }
+  .hero-h1 .ln{ display:block; overflow:hidden; }
+  .hero-h1 .ln > span{ display:block; }
+  .hero-h1 em{ font-style:normal; color:var(--accent); }
+  .hero-cta{ display:flex; flex-wrap:wrap; gap:14px; margin-top:38px; }
+  /* hero entrance is CSS-driven (robust): visible by default, hidden only when JS is on, revealed on .ready */
+  .reveal-up{ will-change:transform, opacity; }
+  .js .reveal-up{ opacity:0; transform:translateY(38px); transition:opacity .95s var(--ease), transform .95s var(--ease); transition-delay:calc(var(--i,0) * 90ms + 120ms); }
+  .js .ready .reveal-up{ opacity:1; transform:none; }
+
+  /* FLAVORS copy */
+  .flavors-head h2{ font-size:clamp(40px,5vw,76px); line-height:.95; margin:.2em 0 .4em; }
+  .flavor-now{
+    display:flex; align-items:baseline; gap:14px; margin:30px 0 18px; flex-wrap:wrap;
+  }
+  .flavor-now .name{ font-family:"Clash Display",sans-serif; font-size:clamp(28px,3vw,40px); font-weight:500; transition:color .4s var(--ease); }
+  .flavor-now .note{ font-size:14px; color:var(--muted); letter-spacing:.04em; }
+  .chips{ display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; max-width:560px; }
+  .chip{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:.55em 1.05em .55em .7em; border-radius:var(--r-pill);
+    border:1px solid var(--line); background:var(--card); color:var(--ink);
+    font-size:15px; font-weight:500; cursor:pointer;
+    transition:transform .25s var(--ease), border-color .25s var(--ease), background .25s var(--ease);
+  }
+  .chip:hover{ transform:translateY(-2px); border-color:var(--ink); }
+  .chip[aria-pressed="true"]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, var(--card)); }
+  .chip .sw{ width:16px; height:16px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
+
+  /* ============================================================
+     SECTION: CRAFT (editorial, asymmetric)
+     ============================================================ */
+  section{ position:relative; }
+  .craft{ padding-block:clamp(110px,16vh,200px); background:var(--bg-2); }
+  .craft .grid{ display:grid; grid-template-columns:0.85fr 1.15fr; gap:clamp(40px,7vw,120px); align-items:start; }
+  .craft-aside{ position:sticky; top:120px; }
+  .craft-aside h2{ font-size:clamp(38px,4.6vw,68px); line-height:.96; }
+  .craft-body p{ font-size:clamp(20px,2.1vw,30px); line-height:1.42; color:var(--ink); font-weight:400; letter-spacing:-.01em; max-width:24ch; }
+  .craft-body p + p{ margin-top:1.1em; }
+  .craft-body em{ font-style:normal; color:var(--accent); }
+  .craft-marks{ display:flex; gap:48px; margin-top:64px; flex-wrap:wrap; }
+  .craft-mark .n{ font-family:"Clash Display",sans-serif; font-size:clamp(40px,4.5vw,58px); font-weight:600; line-height:1; }
+  .craft-mark .l{ font-size:14px; color:var(--muted); margin-top:8px; max-width:18ch; }
+  @media (max-width:860px){ .craft .grid{ grid-template-columns:1fr; gap:40px; } .craft-aside{ position:static; } }
+
+  /* ============================================================
+     MARQUEE  (the one marquee)
+     ============================================================ */
+  .marquee{ padding-block:clamp(36px,6vh,72px); border-block:1px solid var(--line); overflow:hidden; background:var(--bg); }
+  .marquee-track{ display:flex; width:max-content; gap:48px; animation:slide 38s linear infinite; }
+  .marquee:hover .marquee-track{ animation-play-state:paused; }
+  .marquee span{ font-family:"Clash Display",sans-serif; font-weight:500; font-size:clamp(40px,6vw,86px); letter-spacing:-.02em; white-space:nowrap; color:var(--ink); }
+  .marquee .sep{ width:14px; height:14px; border-radius:50%; background:var(--accent); align-self:center; flex:0 0 auto; }
+  @keyframes slide{ to{ transform:translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce){ .marquee-track{ animation:none; } }
+
+  /* ============================================================
+     SECTION: THE MAKING (process, asymmetric trio)
+     ============================================================ */
+  .making{ padding-block:clamp(110px,16vh,200px); }
+  .making h2{ font-size:clamp(40px,5vw,80px); line-height:.96; max-width:14ch; margin-bottom:18px; }
+  .making .sub{ color:var(--ink-soft); max-width:46ch; font-size:18px; }
+  .steps{ margin-top:clamp(56px,9vh,110px); display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--r-lg); overflow:hidden; }
+  .step{ background:var(--bg); padding:clamp(34px,4vw,60px); display:grid; grid-template-columns:auto 1fr auto; gap:clamp(24px,4vw,72px); align-items:center; transition:background .3s var(--ease); }
+  .step:hover{ background:var(--bg-2); }
+  .step .idx{ font-family:"Clash Display",sans-serif; font-weight:500; font-size:clamp(28px,3vw,40px); color:var(--accent); width:1.6ch; }
+  .step h3{ font-size:clamp(26px,3vw,42px); font-weight:600; }
+  .step p{ color:var(--ink-soft); max-width:46ch; font-size:17px; }
+  .step .meta{ font-size:14px; color:var(--muted); letter-spacing:.04em; text-align:right; white-space:nowrap; }
+  @media (max-width:760px){
+    .step{ grid-template-columns:auto 1fr; gap:18px 22px; }
+    .step .body{ grid-column:2; }
+    .step .meta{ grid-column:2; text-align:left; }
+  }
+
+  /* ============================================================
+     SECTION: TESTIMONIALS
+     ============================================================ */
+  .says{ padding-block:clamp(110px,16vh,200px); background:var(--bg-2); }
+  .says .grid{ display:grid; grid-template-columns:1fr 1fr; gap:clamp(28px,4vw,56px); }
+  .quote{ background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg); padding:clamp(34px,4vw,56px); display:flex; flex-direction:column; justify-content:space-between; gap:40px; }
+  .quote:nth-child(1){ transform:translateY(clamp(0px,3vw,40px)); }
+  .quote p{ font-family:"Clash Display",sans-serif; font-weight:400; font-size:clamp(24px,2.4vw,34px); line-height:1.28; letter-spacing:-.01em; }
+  .quote .who{ display:flex; align-items:center; gap:14px; }
+  .quote .av{ width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,var(--accent),#f0a); flex:0 0 auto; }
+  .quote .who b{ display:block; font-weight:600; font-size:16px; font-family:"General Sans",sans-serif; }
+  .quote .who span{ font-size:14px; color:var(--muted); }
+  @media (max-width:760px){ .says .grid{ grid-template-columns:1fr; } .quote:nth-child(1){ transform:none; } }
+
+  /* ============================================================
+     SECTION: CTA
+     ============================================================ */
+  .cta{ padding-block:clamp(120px,20vh,240px); text-align:center; }
+  .cta h2{ font-size:clamp(52px,9vw,150px); line-height:.9; letter-spacing:-.03em; }
+  .cta h2 em{ font-style:normal; color:var(--accent); }
+  .cta .lead{ margin:30px auto 40px; text-align:center; }
+  .cta .row{ display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+
+  /* ============================================================
+     FOOTER
+     ============================================================ */
+  footer{ border-top:1px solid var(--line); padding-block:64px 40px; background:var(--bg); }
+  footer .top{ display:flex; justify-content:space-between; gap:40px; flex-wrap:wrap; align-items:flex-start; }
+  footer .brand{ font-size:40px; }
+  .fcols{ display:flex; gap:clamp(40px,7vw,96px); flex-wrap:wrap; }
+  .fcol h4{ font-family:"General Sans",sans-serif; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:16px; font-weight:500; }
+  .fcol a{ display:block; color:var(--ink-soft); font-size:16px; padding:5px 0; transition:color .2s var(--ease); }
+  .fcol a:hover{ color:var(--accent); }
+  .social{ display:flex; gap:12px; margin-top:6px; }
+  .social a{ width:40px; height:40px; border:1px solid var(--line); border-radius:50%; display:grid; place-items:center; transition:border-color .25s var(--ease), transform .25s var(--ease); }
+  .social a:hover{ border-color:var(--accent); transform:translateY(-2px); }
+  .social svg{ width:18px; height:18px; fill:var(--ink-soft); }
+  .social a:hover svg{ fill:var(--accent); }
+  footer .base{ margin-top:56px; padding-top:28px; border-top:1px solid var(--line-soft); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:14px; }
+
+  /* reveal animation defaults (JS toggles .in) */
+  .anim{ opacity:0; transform:translateY(28px); transition:opacity .9s var(--ease), transform .9s var(--ease); }
+  .anim.in{ opacity:1; transform:none; }
+  @media (prefers-reduced-motion: reduce){
+    .anim{ opacity:1 !important; transform:none !important; transition:none; }
+    .js .reveal-up{ opacity:1 !important; transform:none !important; transition:none; }
+  }
+
+  /* ============================================================
+     RESPONSIVE: collapse stage to single column on mobile
+     ============================================================ */
+  @media (max-width:900px){
+    .scene-wrap{ display:block; }
+    .scene-sticky{ position:sticky; top:56px; height:52vh; width:100%; }
+    .scene-content{ }
+    .panel{ min-height:auto; padding-block:48px 90px; }
+    .panel:first-of-type{ padding-top:18px; }
+    .hero-h1{ font-size:clamp(48px,13vw,84px); }
+    .scene-hint{ display:none; }
+  }
+</style>
+
+<!-- mark JS-on before first paint so the entrance hides cleanly (no-JS users still see content) -->
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<!-- ===================== LOADER ===================== -->
+<div id="loader" aria-hidden="true">
+  <div class="loader-mark">MÖRO<span class="dot">.</span></div>
+  <div class="loader-bar"><i id="loaderBar"></i></div>
+</div>
+
+<!-- ===================== NAV ===================== -->
+<nav id="nav">
+  <div class="wrap">
+    <a href="#top" class="brand">MÖRO<span class="dot">.</span></a>
+    <div class="nav-links">
+      <a class="link" href="#flavors">Flavors</a>
+      <a class="link" href="#craft">The craft</a>
+      <a class="link" href="#making">How it's made</a>
+      <a class="btn btn-primary nav-cta" href="#find">Find a scoop</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- ============ STAGE: HERO + FLAVORS share one sticky 3D canvas ============ -->
+  <div class="scene-wrap">
+
+    <!-- sticky canvas -->
+    <div class="scene-sticky">
+      <div class="halo"></div>
+      <canvas id="c"></canvas>
+      <div class="scene-hint"><b></b> Drag to spin</div>
+    </div>
+
+    <!-- scrolling copy column -->
+    <div class="scene-content">
+
+      <!-- HERO panel -->
+      <section class="panel" id="hero">
+        <div class="wrap">
+          <span class="eyebrow reveal-up" style="--i:0">Small-batch gelato</span>
+          <h1 class="hero-h1">
+            <span class="ln"><span class="reveal-up" style="--i:1">Made to</span></span>
+            <span class="ln"><span class="reveal-up" style="--i:2">melt, <em>slowly</em>.</span></span>
+          </h1>
+          <p class="lead reveal-up" style="--i:3">Sicilian pistachio, Madagascar vanilla, Amarena cherry. Churned in small batches and scooped the moment you order.</p>
+          <div class="hero-cta reveal-up" style="--i:4">
+            <a class="btn btn-primary" href="#find">Find a scoop <span class="arrow">↗</span></a>
+            <a class="btn btn-ghost" href="#flavors">See the flavors</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- FLAVORS panel -->
+      <section class="panel" id="flavors">
+        <div class="wrap flavors-head">
+          <span class="eyebrow anim">Build your cone</span>
+          <h2 class="anim">Six flavors.<br>No filler.</h2>
+          <div class="flavor-now anim">
+            <span class="name" id="flavorName">Amarena Cherry</span>
+            <span class="note" id="flavorNote">Sour-sweet, with whole candied cherries</span>
+          </div>
+          <div class="chips anim" id="chips" role="group" aria-label="Pick the top scoop"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ============ CRAFT ============ -->
+  <section class="craft" id="craft">
+    <div class="wrap grid">
+      <div class="craft-aside anim">
+        <span class="eyebrow">The craft</span>
+        <h2>We churn it<br>the slow way.</h2>
+      </div>
+      <div class="craft-body anim">
+        <p>Most gelato is whipped full of air to stretch a tub further. We pull ours dense and cold, so the flavor lands before it fades.</p>
+        <p>Fruit gets pressed the morning it arrives. Nuts are roasted in-house. Nothing sits in a freezer waiting to be good <em>enough</em>.</p>
+        <div class="craft-marks">
+          <div class="craft-mark"><div class="n">12h</div><div class="l">churned and rested before it ever sees a cone</div></div>
+          <div class="craft-mark"><div class="n">0</div><div class="l">artificial colors, stabilizers, or shortcuts</div></div>
+          <div class="craft-mark"><div class="n">6am</div><div class="l">the fruit arrives, the batch begins</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MARQUEE ============ -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track" id="mq"></div>
+  </div>
+
+  <!-- ============ MAKING ============ -->
+  <section class="making" id="making">
+    <div class="wrap">
+      <h2 class="anim">From the fruit to your hand.</h2>
+      <p class="sub anim">No part of it is rushed, and no part of it is hidden. Here is the whole thing.</p>
+      <div class="steps">
+        <div class="step anim">
+          <div class="idx">01</div>
+          <div class="body"><h3>Source</h3><p>We buy small and local where we can, and far only when the fruit is worth it. Pistachio from Bronte, vanilla from Madagascar.</p></div>
+          <div class="meta">Daily, at dawn</div>
+        </div>
+        <div class="step anim">
+          <div class="idx">02</div>
+          <div class="body"><h3>Churn</h3><p>Cold and slow on a vertical batch freezer, dense by design. Each base rests overnight before it is spun into the final flavor.</p></div>
+          <div class="meta">Overnight rest</div>
+        </div>
+        <div class="step anim">
+          <div class="idx">03</div>
+          <div class="body"><h3>Scoop</h3><p>Held at serving temperature, never rock-hard. We scoop to order so the first bite is as soft as the last.</p></div>
+          <div class="meta">Made to order</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TESTIMONIALS ============ -->
+  <section class="says">
+    <div class="wrap">
+      <div class="grid">
+        <div class="quote anim">
+          <p>"The pistachio tastes like an actual nut, not a green idea of one."</p>
+          <div class="who"><div class="av"></div><div><b>Renata Alvares</b><span>Pastry chef, Porto</span></div></div>
+        </div>
+        <div class="quote anim">
+          <p>"Properly dense. It does not melt into sugar water before you reach the door."</p>
+          <div class="who"><div class="av" style="background:linear-gradient(135deg,#9CB46A,#D8456B)"></div><div><b>Theo Vermeulen</b><span>Regular, since 2021</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="cta" id="find">
+    <div class="wrap">
+      <h2 class="anim">Come get<br>a <em>scoop</em>.</h2>
+      <p class="lead anim">Three counters across the city, open late on weekends. Find the closest one and pick your top scoop on the way.</p>
+      <div class="row anim">
+        <a class="btn btn-primary" href="#find">Find a scoop <span class="arrow">↗</span></a>
+        <a class="btn btn-ghost" href="#flavors">See the flavors</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <a href="#top" class="brand">MÖRO<span class="dot">.</span></a>
+        <p class="lead" style="margin-top:16px; max-width:30ch">Small-batch gelato, churned cold and scooped to order.</p>
+        <div class="social" style="margin-top:24px">
+          <a href="#" aria-label="MÖRO on Instagram"><svg viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07c-1.28.06-2.15.26-2.91.56-.79.31-1.46.72-2.13 1.38A5.9 5.9 0 0 0 .63 4.14c-.3.76-.5 1.63-.56 2.91C.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.28.26 2.15.56 2.91.31.79.72 1.46 1.38 2.13.67.66 1.34 1.07 2.13 1.38.76.3 1.63.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.28-.06 2.15-.26 2.91-.56a5.9 5.9 0 0 0 2.13-1.38 5.9 5.9 0 0 0 1.38-2.13c.3-.76.5-1.63.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.28-.26-2.15-.56-2.91a5.9 5.9 0 0 0-1.38-2.13A5.9 5.9 0 0 0 19.86.63c-.76-.3-1.63-.5-2.91-.56C15.67.01 15.26 0 12 0Zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84Zm0 10.16A4 4 0 1 1 16 12a4 4 0 0 1-4 4Zm6.4-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44Z"/></svg></a>
+          <a href="#" aria-label="MÖRO on TikTok"><svg viewBox="0 0 24 24"><path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.27 0 .53.04.77.12V9.4a5.66 5.66 0 0 0-.77-.05A5.69 5.69 0 1 0 15.54 15V8.99a7.34 7.34 0 0 0 4.3 1.38V7.28a4.28 4.28 0 0 1-3.24-1.46Z"/></svg></a>
+          <a href="#" aria-label="MÖRO on Threads"><svg viewBox="0 0 24 24"><path d="M16.05 11.13c-.09-.04-.18-.08-.27-.12-.16-2.92-1.76-4.6-4.43-4.62h-.04c-1.6 0-2.93.68-3.75 1.92l1.47 1.01c.61-.93 1.57-1.13 2.28-1.13h.03c.88.01 1.55.26 1.98.76.31.36.52.86.62 1.49a11.2 11.2 0 0 0-2.4-.12c-2.42.14-3.97 1.55-3.87 3.51.05 1 .55 1.85 1.4 2.41.72.47 1.65.7 2.62.65 1.28-.07 2.28-.56 2.98-1.45.53-.68.87-1.55 1.02-2.66.6.37 1.05.85 1.3 1.43.42.99.45 2.6-.87 3.92-1.16 1.15-2.55 1.65-4.65 1.66-2.33-.02-4.1-.77-5.25-2.22C7.13 16.4 6.58 14.5 6.56 12c.02-2.5.57-4.4 1.63-5.66C9.34 4.9 11.11 4.16 13.44 4.13c2.34.02 4.13.77 5.3 2.22.58.72 1.01 1.62 1.3 2.67l1.92-.51c-.35-1.32-.9-2.46-1.65-3.39C18.74 3.25 16.45 2.27 13.45 2.25h-.01c-2.99.02-5.27 1.01-6.77 2.94C5.32 6.96 4.6 9.27 4.58 12v.01c.02 2.73.74 5.04 2.09 6.81 1.5 1.93 3.78 2.92 6.77 2.94h.01c2.66-.02 4.54-.72 6.09-2.26 2.03-2.03 1.97-4.57 1.3-6.13-.48-1.12-1.39-2.03-2.63-2.64Zm-4.55 4.4c-1.07.06-2.18-.42-2.24-1.45-.04-.76.54-1.61 2.31-1.71.2-.01.4-.02.59-.02.64 0 1.24.06 1.79.18-.2 2.56-1.41 2.94-2.45 3Z"/></svg></a>
+        </div>
+      </div>
+      <div class="fcols">
+        <div class="fcol">
+          <h4>Visit</h4>
+          <a href="#flavors">Flavors</a>
+          <a href="#find">Locations</a>
+          <a href="#making">How it's made</a>
+        </div>
+        <div class="fcol">
+          <h4>House</h4>
+          <a href="#craft">Our craft</a>
+          <a href="#">Gift cards</a>
+          <a href="#">Catering</a>
+        </div>
+        <div class="fcol">
+          <h4>Say hello</h4>
+          <a href="mailto:hello@moro.example">hello@moro.example</a>
+          <a href="tel:+13128471928">+1 (312) 847 1928</a>
+        </div>
+      </div>
+    </div>
+    <div class="base">
+      <span>© 2026 MÖRO Gelato House. Made cold.</span>
+      <span>Built for people who wait for the good stuff.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ===== PAGE CHROME (no dependencies): loader, nav, reveals — always runs ===== -->
+<script>
+(function(){
+  function reveal(){
+    document.body.classList.add('ready');
+    var l = document.getElementById('loader'); if(l) l.classList.add('done');
+  }
+
+  // brand loader bar, then reveal the page
+  var bar = document.getElementById('loaderBar'), p = 0, started = false;
+  function runBar(){
+    if(started) return; started = true;
+    var iv = setInterval(function(){
+      p = Math.min(100, p + Math.random()*26 + 7);
+      if(bar) bar.style.width = p + '%';
+      if(p >= 100){ clearInterval(iv); setTimeout(reveal, 220); }
+    }, 90);
+  }
+  if(document.readyState === 'complete') runBar();
+  else window.addEventListener('load', runBar);
+  setTimeout(reveal, 4500);   // safety net: never leave the page hidden
+
+  // nav gains a backdrop once scrolled (class toggle only, not an animation)
+  var nav = document.getElementById('nav');
+  function onScroll(){ if(nav) nav.classList.toggle('scrolled', window.scrollY > 40); }
+  window.addEventListener('scroll', onScroll, { passive:true });
+  onScroll();
+
+  // section reveals on enter (native IntersectionObserver, robust)
+  var els = document.querySelectorAll('.anim');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold:0.12, rootMargin:'0px 0px -8% 0px' });
+    els.forEach(function(e){ io.observe(e); });
+  } else {
+    els.forEach(function(e){ e.classList.add('in'); });
+  }
+})();
+</script>
+
+<!-- ===================== GSAP ===================== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<!-- ===================== THREE ===================== -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+/* ---------------- FLAVOR DATA ---------------- */
+const FLAVORS = [
+  { id:'cherry',     name:'Amarena Cherry',     short:'Cherry',     note:'Sour-sweet, with whole candied cherries', color:0xD8456B },
+  { id:'pistachio',  name:'Sicilian Pistachio', short:'Pistachio',  note:'Roasted Bronte nuts, faintly savory',     color:0xAFC178 },
+  { id:'vanilla',    name:'Madagascar Vanilla', short:'Vanilla',    note:'Real bean specks, slow and round',         color:0xF1E0B8 },
+  { id:'chocolate',  name:'Dark Valrhona',      short:'Chocolate',  note:'Seventy percent, bitter then warm',        color:0x5E3A2C },
+  { id:'mango',      name:'Alphonso Mango',     short:'Mango',      note:'Pressed ripe, almost floral',              color:0xF0A93C },
+  { id:'strawberry', name:'Strawberry Fields',  short:'Strawberry', note:'Whole-fruit, barely sweetened',            color:0xE87D9E },
+];
+let current = 0;
+
+/* ============================================================
+   THREE SCENE
+   ============================================================ */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+camera.position.set(0, 0.4, 8.0);
+camera.lookAt(0, 0.2, 0);
+
+/* environment for soft reflections */
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+/* ---------------- LIGHTS ---------------- */
+const hemi = new THREE.HemisphereLight(0xfff4e6, 0x8a6f5f, isDark ? 0.7 : 0.95);
+scene.add(hemi);
+
+const key = new THREE.DirectionalLight(0xffffff, isDark ? 2.4 : 2.8);
+key.position.set(3.5, 6, 4);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 1; key.shadow.camera.far = 20;
+key.shadow.camera.left = -5; key.shadow.camera.right = 5;
+key.shadow.camera.top = 5; key.shadow.camera.bottom = -5;
+key.shadow.bias = -0.0004;
+key.shadow.radius = 6;
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0xffd9e2, 1.1);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+
+const fill = new THREE.PointLight(0xffe9d0, 0.6, 30);
+fill.position.set(-2, 1, 4);
+scene.add(fill);
+
+/* ---------------- ICE CREAM GROUP ---------------- */
+const cream = new THREE.Group();
+scene.add(cream);
+
+/* --- waffle cone texture (procedural canvas) --- */
+function waffleTexture(){
+  const s = 512, cv = document.createElement('canvas');
+  cv.width = cv.height = s;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#d9a463'; x.fillRect(0,0,s,s);
+  // warm vignette gradient
+  const g = x.createLinearGradient(0,0,0,s);
+  g.addColorStop(0,'rgba(255,225,180,.35)'); g.addColorStop(1,'rgba(120,70,30,.35)');
+  x.fillStyle = g; x.fillRect(0,0,s,s);
+  x.strokeStyle = 'rgba(90,50,20,.55)'; x.lineWidth = 5;
+  const step = 46;
+  for(let i=-s;i<s*2;i+=step){
+    x.beginPath(); x.moveTo(i,0); x.lineTo(i+s,s); x.stroke();
+    x.beginPath(); x.moveTo(i,s); x.lineTo(i+s,0); x.stroke();
+  }
+  // little highlight dots at lattice crossings
+  x.fillStyle = 'rgba(255,230,190,.5)';
+  for(let a=0;a<s;a+=step) for(let b=0;b<s;b+=step){ x.beginPath(); x.arc(a,b,2.2,0,7); x.fill(); }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(5, 4);
+  t.anisotropy = 8;
+  return t;
+}
+
+/* --- cone --- */
+const coneGeo = new THREE.ConeGeometry(1.02, 2.5, 64, 24, false);
+const coneMat = new THREE.MeshStandardMaterial({
+  map: waffleTexture(),
+  roughness: 0.72, metalness: 0.0, color: 0xf0c98c,
+});
+const cone = new THREE.Mesh(coneGeo, coneMat);
+cone.rotation.x = Math.PI;        // tip points down
+cone.position.y = -1.0;           // mouth near y = 0.25, tip near y = -2.25
+cone.castShadow = true; cone.receiveShadow = true;
+cream.add(cone);
+
+/* --- organic scoop builder --- */
+function makeScoop(radius, color, seed){
+  const geo = new THREE.IcosahedronGeometry(radius, 6);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos, i);
+    const n = v.clone().normalize();
+    const d =
+      0.052 * Math.sin(6*v.x + seed) * Math.sin(6*v.y) +
+      0.036 * Math.sin(9*v.z + seed*1.7) * Math.sin(7*v.y) +
+      0.022 * Math.sin(13*v.x + seed*2.3);
+    v.addScaledVector(n, d);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshPhysicalMaterial({
+    color, roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.5,
+    sheen: 0.6, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.8,
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true; m.receiveShadow = true;
+  m.scale.y = 0.9;                 // gentle squash
+  return m;
+}
+
+const scoopBottom = makeScoop(0.95, new THREE.Color(FLAVORS[2].color), 0.0); // vanilla
+scoopBottom.position.y = 0.62;
+const scoopMid = makeScoop(0.82, new THREE.Color(FLAVORS[1].color), 11.0);   // pistachio
+scoopMid.position.set(0.05, 1.34, 0.02);
+const scoopTop = makeScoop(0.7, new THREE.Color(FLAVORS[0].color), 23.0);    // selectable
+scoopTop.position.set(-0.04, 1.95, 0.0);
+cream.add(scoopBottom, scoopMid, scoopTop);
+
+/* --- sprinkles on the top scoop --- */
+const sprinkleColors = [0xffffff, 0xF0A93C, 0xE87D9E, 0xAFC178, 0x5E9DD8, 0xD8456B];
+const sprinkleGeo = new THREE.CapsuleGeometry(0.022, 0.12, 3, 6);
+const sprinkles = new THREE.Group();
+for(let i=0;i<46;i++){
+  const mat = new THREE.MeshStandardMaterial({ color: sprinkleColors[i % sprinkleColors.length], roughness:0.4 });
+  const sp = new THREE.Mesh(sprinkleGeo, mat);
+  // sample a point on the upper hemisphere of the top scoop
+  const u = Math.random(), phi = Math.acos(1 - 0.85*u), theta = Math.random()*Math.PI*2;
+  const r = 0.7;
+  const nx = Math.sin(phi)*Math.cos(theta), ny = Math.cos(phi), nz = Math.sin(phi)*Math.sin(theta);
+  sp.position.set(nx*r, ny*r*0.9, nz*r);
+  sp.lookAt(sp.position.clone().multiplyScalar(2));
+  sp.rotation.z += Math.random()*Math.PI;
+  sp.castShadow = true;
+  sprinkles.add(sp);
+}
+sprinkles.position.copy(scoopTop.position);
+cream.add(sprinkles);
+
+/* --- cherry on top --- */
+const cherry = new THREE.Mesh(
+  new THREE.SphereGeometry(0.17, 32, 32),
+  new THREE.MeshPhysicalMaterial({ color:0xb01030, roughness:0.18, clearcoat:1, clearcoatRoughness:0.1 })
+);
+cherry.position.set(0, 2.78, 0.02);
+cherry.castShadow = true;
+cream.add(cherry);
+
+const stemCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 2.92, 0.02),
+  new THREE.Vector3(0.06, 3.1, 0.05),
+  new THREE.Vector3(0.16, 3.22, 0.0),
+]);
+const stem = new THREE.Mesh(
+  new THREE.TubeGeometry(stemCurve, 16, 0.018, 6, false),
+  new THREE.MeshStandardMaterial({ color:0x5a7032, roughness:0.7 })
+);
+cream.add(stem);
+
+/* --- soft contact shadow plane --- */
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(14, 14),
+  new THREE.ShadowMaterial({ opacity: isDark ? 0.28 : 0.16 })
+);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -2.35;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* fit the whole sundae comfortably inside the column */
+cream.scale.setScalar(0.78);
+cream.position.y = -0.25;
+
+/* ============================================================
+   INTERACTION  +  RENDER LOOP
+   ============================================================ */
+let targetRotX = 0, targetRotY = 0, curRotX = 0, curRotY = 0;
+let dragging = false, lastX = 0, lastY = 0, spin = 0;
+let scrollSpin = 0;
+const topTargetColor = new THREE.Color(FLAVORS[0].color);  // flavor color, lerped in the loop
+let popT = 1;   // squash-pop progress on flavor change (>=1 = settled)
+let lastT = 0;
+
+function pointerNorm(e){
+  const r = canvas.getBoundingClientRect();
+  return { x:((e.clientX - r.left)/r.width)*2 - 1, y:((e.clientY - r.top)/r.height)*2 - 1 };
+}
+canvas.addEventListener('pointermove', (e)=>{
+  if(reduce) return;
+  const p = pointerNorm(e);
+  if(dragging){
+    spin += (e.clientX - lastX) * 0.01;
+    targetRotX = THREE.MathUtils.clamp(targetRotX + (e.clientY - lastY)*0.006, -0.5, 0.5);
+    lastX = e.clientX; lastY = e.clientY;
+  } else {
+    targetRotY = p.x * 0.4;
+    targetRotX = p.y * 0.22;
+  }
+});
+canvas.addEventListener('pointerdown', (e)=>{ dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); canvas.style.cursor='grabbing'; });
+canvas.addEventListener('pointerup',   ()=>{ dragging = false; canvas.style.cursor='grab'; });
+canvas.addEventListener('pointerleave',()=>{ if(!dragging){ targetRotY = 0; targetRotX = 0; } });
+canvas.style.cursor = 'grab';
+
+/* pause rendering when canvas off-screen */
+let visible = true;
+new IntersectionObserver((ents)=>{ visible = ents[0].isIntersecting; }, { threshold:0 }).observe(canvas);
+
+const clock = new THREE.Clock();
+function render(){
+  requestAnimationFrame(render);
+  if(!visible) return;
+  const t = clock.getElapsedTime();
+  const dt = Math.min(0.05, t - lastT); lastT = t;
+
+  if(!reduce){
+    spin += 0.0024;                                  // gentle auto-rotate
+    curRotY += (targetRotY + spin + scrollSpin - curRotY) * 0.06;
+    curRotX += (targetRotX - curRotX) * 0.06;
+    cream.rotation.y = curRotY;
+    cream.rotation.x = curRotX;
+    cream.position.y = -0.25 + Math.sin(t*0.9) * 0.04; // float
+  } else {
+    cream.rotation.y = -0.35;
+  }
+
+  // flavor color transition + squash-pop (driven here so it never depends on a JS timeline ticker)
+  scoopTop.material.color.lerp(topTargetColor, reduce ? 1 : 0.12);
+  if(popT < 1){
+    popT = Math.min(1, popT + dt * 1.7);
+    const w = Math.sin(popT * 22) * Math.exp(-4.5 * popT);  // decaying wobble
+    scoopTop.scale.set(1 + 0.14*w, 0.9 * (1 - 0.14*w), 1 + 0.14*w);
+    sprinkles.scale.setScalar(1 + 0.14*w);
+  } else {
+    scoopTop.scale.set(1, 0.9, 1);
+    sprinkles.scale.setScalar(1);
+  }
+
+  renderer.render(scene, camera);
+}
+
+function resize(){
+  const r = canvas.getBoundingClientRect();
+  const w = r.width || canvas.clientWidth, h = r.height || canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  const aspect = w / h;
+  camera.aspect = aspect;
+  // pull the camera back on narrow/portrait stages so the whole sundae fits
+  camera.position.z = aspect < 0.6 ? 11.5 : aspect < 0.9 ? 9.2 : 7.6;
+  camera.lookAt(0, 0.2, 0);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+render();
+
+/* ============================================================
+   FLAVOR PICKER  (recolor top scoop)
+   ============================================================ */
+const chipsEl = document.getElementById('chips');
+const nameEl = document.getElementById('flavorName');
+const noteEl = document.getElementById('flavorNote');
+
+FLAVORS.forEach((f, i)=>{
+  const b = document.createElement('button');
+  b.className = 'chip';
+  b.type = 'button';
+  b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+  b.innerHTML = `<span class="sw" style="background:#${f.color.toString(16).padStart(6,'0')}"></span>${f.short}`;
+  b.title = f.name;
+  b.addEventListener('click', ()=> selectFlavor(i, b));
+  chipsEl.appendChild(b);
+});
+
+function selectFlavor(i, btn){
+  if(i === current) return;
+  current = i;
+  const f = FLAVORS[i];
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));
+  btn.setAttribute('aria-pressed','true');
+
+  nameEl.textContent = f.name;
+  noteEl.textContent = f.note;
+
+  topTargetColor.set(f.color);   // render loop lerps toward this
+  if(!reduce){
+    popT = 0;                    // trigger the squash-pop in the render loop
+    nameEl.animate(
+      [{ color:'var(--accent)' }, { color:'var(--ink)' }],
+      { duration:600, easing:'cubic-bezier(.16,1,.3,1)' }
+    );
+  }
+}
+
+/* ============================================================
+   MARQUEE CONTENT
+   ============================================================ */
+(function(){
+  const mq = document.getElementById('mq');
+  const words = ['Pistachio','Vanilla','Amarena','Mango','Stracciatella','Hazelnut'];
+  let html = '';
+  for(let k=0;k<2;k++){ words.forEach(w=> html += `<span>${w}</span><i class="sep"></i>`); }
+  mq.innerHTML = html;
+})();
+
+/* ============================================================
+   LOADER  +  GSAP REVEALS  +  SCROLL HOOKS
+   ============================================================ */
+// Cone turns as you read through the hero + flavors (storytelling, non-critical).
+// Loader / nav / reveals live in a dependency-free classic script below, so the page is
+// never left blank if these CDN modules fail to load.
+if(!reduce && window.gsap && window.ScrollTrigger){
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.create({
+    trigger:'.scene-wrap', start:'top top', end:'bottom bottom', scrub:1,
+    onUpdate:(self)=>{ scrollSpin = self.progress * Math.PI * 1.4; }
+  });
+}
+</script>
+</body>
+</html>
