@@ -2,7 +2,11 @@
 
 An awwwards-leaning landing page for a small-batch gelato house, with an interactive 3D ice cream you can spin and re-flavor.
 
-**Live:** open `index.html` in a browser (no build step).
+## Live preview
+
+[Explore MÖRO in the browser](https://morojka.vercel.app) — no installation required.
+
+For a local copy, open `index.html` in a browser; there is no build step.
 
 ## Highlights
 
